@@ -1,0 +1,25 @@
+<!-- QR verify link. Needs verify.html to read ?q= or ?cert= from the URL and run the search automatically.
+     Step 1: in verify.html <head>, add the QR library:
+       <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+     Step 2: in verify.html, at the end of the script (after the search function exists), add the auto-run below.
+     NOTE: check the input id and function name used in verify.html (the RPC call is near line 245) and match them. -->
+<script>
+// Auto-verify from a link such as verify.html?cert=ABC123
+(function(){
+  var c = new URLSearchParams(location.search).get('cert');
+  if (!c) return;
+  var input = document.querySelector('input[type="text"], input:not([type])');
+  if (input) { input.value = c; }
+  // call the page's existing verify function here, for example: verifyCertificate();
+})();
+
+// Build a verify URL and a QR image for a certificate number
+function shVerifyUrl(certNumber){
+  return location.origin + location.pathname.replace(/[^\/]*$/, '') + 'verify.html?cert=' + encodeURIComponent(certNumber);
+}
+function shRenderVerifyQR(canvasId, certNumber){
+  QRCode.toCanvas(document.getElementById(canvasId), shVerifyUrl(certNumber), {width:160, margin:1});
+}
+</script>
+<!-- Use: <canvas id="qr"></canvas>  then  shRenderVerifyQR('qr', data.cert_number)
+     The result block in verify.html can show it, and badge.html can show it next to the share links. -->

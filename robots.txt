@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /shahadaty/admin.html
+Sitemap: https://shahadatyofficial.github.io/shahadaty/sitemap.xml
