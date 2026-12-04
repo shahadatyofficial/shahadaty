@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://shahadatyofficial.github.io/shahadaty/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://shahadatyofficial.github.io/shahadaty/</loc><changefreq>monthly</changefreq><priority>1.0</priority></url>
   <url><loc>https://shahadatyofficial.github.io/shahadaty/verify.html</loc><changefreq>monthly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://shahadatyofficial.github.io/shahadaty/bulk-verify.html</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://shahadatyofficial.github.io/shahadaty/badge.html</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://shahadatyofficial.github.io/shahadaty/bulk-verify.html</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://shahadatyofficial.github.io/shahadaty/badge.html</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
   <url><loc>https://shahadatyofficial.github.io/shahadaty/graduate-v2.html</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://shahadatyofficial.github.io/shahadaty/quick-start.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://shahadatyofficial.github.io/shahadaty/trust.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://shahadatyofficial.github.io/shahadaty/training-centers.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://shahadatyofficial.github.io/shahadaty/schools.html</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
 </urlset>
