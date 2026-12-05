@@ -144,6 +144,66 @@ body{font-family:'Cairo',sans-serif;direction:rtl;background:var(--bg);color:var
 .support-msg small{display:block;font-size:9px;opacity:.65;margin-top:4px}
 .support-reply{display:flex;gap:9px;margin-top:12px}
 .support-reply input{flex:1;min-width:0;padding:11px 13px;border:1px solid var(--border);border-radius:10px;font:13px 'Cairo',sans-serif}
+/* ── DASHBOARD CARDS + MOBILE NAV ───────────────────────────── */
+.stats-row{grid-template-columns:repeat(4,minmax(0,1fr));}
+#overviewStats{grid-template-columns:repeat(6,minmax(0,1fr));}
+@media(max-width:1250px){#overviewStats{grid-template-columns:repeat(3,minmax(0,1fr));}}
+.stat-card{position:relative;transition:transform .15s,box-shadow .15s,border-color .15s;}
+.stat-card.clickable{cursor:pointer;}
+.stat-card.clickable:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(3,105,161,0.10);border-color:#cfe6fa;}
+.stat-card.clickable:focus-visible,.sec-card:focus-visible{outline:2px solid var(--blue);outline-offset:2px;}
+.sc-val.empty{color:var(--muted);font-size:20px;}
+.sec-group{margin-bottom:20px;}
+.sec-group-head{display:flex;align-items:center;gap:8px;margin:0 0 10px;}
+.sec-group-head .material-symbols-outlined{font-size:18px;color:var(--blue);}
+.sec-group-title{font-size:13px;font-weight:800;color:var(--navy);white-space:nowrap;}
+.sec-group-line{flex:1;height:1px;background:var(--border);}
+.sec-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;}
+.sec-card{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--border);border-radius:14px;padding:14px;cursor:pointer;text-align:right;font-family:'Cairo',sans-serif;transition:transform .15s,box-shadow .15s,border-color .15s;min-width:0;}
+.sec-card:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(3,105,161,0.10);border-color:#cfe6fa;}
+.sec-card-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:0 0 auto;}
+.sec-card-ic .material-symbols-outlined{font-size:20px;}
+.sec-card-txt{min-width:0;flex:1;}
+.sec-card-title{font-size:12.5px;font-weight:800;color:var(--navy);display:block;line-height:1.5;}
+.sec-card-desc{font-size:10.5px;color:var(--muted);line-height:1.6;display:block;margin-top:2px;}
+.sec-card-arrow{font-size:18px;color:#b9cfe4;flex:0 0 auto;}
+.ov-two{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.menu-btn{display:none;width:38px;height:38px;border-radius:9px;border:1px solid var(--border);background:#fff;align-items:center;justify-content:center;cursor:pointer;flex:0 0 auto;}
+.menu-btn .material-symbols-outlined{font-size:20px;color:var(--navy);}
+.sb-overlay{display:none;}
+@media(max-width:1000px){.ov-two{grid-template-columns:1fr;}}
+@media(max-width:900px){
+  .sidebar{width:min(280px,86vw);transform:translateX(100%);transition:transform .25s ease;box-shadow:-12px 0 34px rgba(12,45,78,0.25);}
+  .sidebar.open{transform:none;}
+  .main{margin-right:0;}
+  .topbar{padding:0 14px;gap:10px;justify-content:flex-start;}
+  .topbar-right{margin-right:auto;gap:8px;}
+  .menu-btn{display:flex;}
+  .content{padding:16px 14px 34px;}
+  .sb-overlay.show{display:block;position:fixed;inset:0;background:rgba(12,45,78,0.45);z-index:99;}
+  .page-title{font-size:15px;}
+  .sc-val{font-size:24px;}
+  #adminEmail{display:none;}
+}
+@media(max-width:900px){
+  .stats-row{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media(max-width:640px){
+  #overviewStats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+}
+@media(max-width:380px){
+  #overviewStats,.stats-row{grid-template-columns:1fr;}
+}
+@media(max-width:520px){
+  .stats-row{gap:10px;}
+  .stat-card{padding:14px;}
+  .sc-val{font-size:21px;}
+  .sc-lbl{font-size:10px;}
+  .sec-grid{grid-template-columns:1fr;}
+  .sec-card{padding:12px;}
+  .sec-card-desc{font-size:10px;}
+  .content{padding:12px 10px 30px;}
+}
 @media(max-width:800px){.support-layout{grid-template-columns:1fr}.support-messages{height:340px}}
 
 </style>
@@ -172,7 +232,7 @@ body{font-family:'Cairo',sans-serif;direction:rtl;background:var(--bg);color:var
 </div>
 
 <!-- SIDEBAR -->
-<aside class="sidebar">
+<aside class="sidebar" id="adminSidebar">
   <div class="sb-logo">
     <img src="logo.png" alt="شهادتي" onerror="this.style.display='none'">
     <div><div class="sb-logo-name">شهادتي</div><div class="sb-logo-sub">ADMIN PANEL</div></div>
@@ -212,10 +272,12 @@ body{font-family:'Cairo',sans-serif;direction:rtl;background:var(--bg);color:var
     <div class="sb-item" onclick="doLogout()"><span class="material-symbols-outlined">logout</span>تسجيل الخروج</div>
   </div>
 </aside>
+<div class="sb-overlay" id="sbOverlay" onclick="closeSidebar()"></div>
 
 <!-- MAIN -->
 <div class="main">
   <header class="topbar">
+    <button class="menu-btn" type="button" id="sbMenuBtn" aria-label="فتح القائمة" aria-expanded="false" aria-controls="adminSidebar" onclick="toggleSidebar()"><span class="material-symbols-outlined">menu</span></button>
     <div class="page-title" id="pageTitle">نظرة عامة</div>
     <div class="topbar-right">
       <div class="topbar-bell"><span class="material-symbols-outlined">notifications</span><div class="bell-dot"></div></div>
@@ -344,7 +406,34 @@ body{font-family:'Cairo',sans-serif;direction:rtl;background:var(--bg);color:var
     </div>
     <!-- OVERVIEW -->
     <div class="page active" id="page-overview">
-      <div class="card" style="margin:18px 0;border:1px solid #d9e6f2;background:linear-gradient(120deg,#f8fbff,#fff)">
+            <div class="stats-row" id="overviewStats" aria-label="مؤشرات المنصة">
+        <div class="stat-card">
+          <div class="sc-top"><div class="sc-icon" style="background:#eff6ff"><span class="material-symbols-outlined" style="color:#0369a1">business</span></div></div>
+          <span class="sc-val stat-num" id="ov_inst">—</span><span class="sc-lbl">مؤسسة مفعّل حسابها</span>
+        </div>
+        <div class="stat-card">
+          <div class="sc-top"><div class="sc-icon" style="background:#f0fdf4"><span class="material-symbols-outlined" style="color:#059669">description</span></div></div>
+          <span class="sc-val stat-num" id="ov_certs">—</span><span class="sc-lbl">شهادة مسجلة</span>
+        </div>
+        <div class="stat-card">
+          <div class="sc-top"><div class="sc-icon" style="background:#ecfeff"><span class="material-symbols-outlined" style="color:#0891b2">verified</span></div></div>
+          <span class="sc-val stat-num" id="ov_active">—</span><span class="sc-lbl">شهادة سارية</span>
+        </div>
+        <div class="stat-card clickable" role="button" tabindex="0" title="عرض طلبات الاعتماد" onclick="sp('requests',null)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();sp('requests',null);}">
+          <div class="sc-top"><div class="sc-icon" style="background:#fef9ee"><span class="material-symbols-outlined" style="color:#b08d48">approval</span></div></div>
+          <span class="sc-val stat-num" id="ov_pending">—</span><span class="sc-lbl">طلب اعتماد معلق</span>
+        </div>
+        <div class="stat-card clickable" role="button" tabindex="0" title="عرض طلبات الخريجين والعضويات" onclick="sp('graduate-memberships',null)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();sp('graduate-memberships',null);}">
+          <div class="sc-top"><div class="sc-icon" style="background:#f5f3ff"><span class="material-symbols-outlined" style="color:#7c3aed">school</span></div></div>
+          <span class="sc-val stat-num" id="ov_graduates">—</span><span class="sc-lbl">طلب خريج بانتظار المراجعة</span>
+        </div>
+        <div class="stat-card clickable" role="button" tabindex="0" title="عرض طلبات الترشيح" onclick="sp('recruitment',null)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();sp('recruitment',null);}">
+          <div class="sc-top"><div class="sc-icon" style="background:#fdf4ff"><span class="material-symbols-outlined" style="color:#a21caf">work</span></div></div>
+          <span class="sc-val stat-num" id="ov_rec">—</span><span class="sc-lbl">طلب ترشيح جديد</span>
+        </div>
+      </div>
+      <div id="overviewSections" aria-label="أقسام لوحة الإدارة"></div>
+<div class="card" style="margin:18px 0;border:1px solid #d9e6f2;background:linear-gradient(120deg,#f8fbff,#fff)">
         <div class="card-head"><span class="card-title"><span class="material-symbols-outlined" style="vertical-align:middle;color:#1676b8">auto_awesome</span> المساعد الذكي للإدارة</span><button class="btn-p" type="button" id="runAdminAiInsights"><span class="material-symbols-outlined">analytics</span> تحليل وضع المنصة</button></div>
         <div class="card-body"><p style="font-size:12px;color:var(--muted);line-height:1.9">يحلل المؤشرات الإجمالية للمؤسسات والاشتراكات والتدريب والشهادات والخريجين والشركات والدعم، دون إرسال أسماء أو أرقام هواتف أو بيانات سجلات فردية إلى خدمة الذكاء الاصطناعي.</p><div id="adminAiInsightsStatus" role="status" aria-live="polite" style="font-size:12px;color:var(--muted)">اضغط «تحليل وضع المنصة» للحصول على ملخص تنفيذي وأولويات العمل.</div><div id="adminAiInsightsResult" style="white-space:pre-wrap;line-height:2;font-size:13px;color:var(--navy);margin-top:12px"></div></div>
       </div>
@@ -353,24 +442,6 @@ body{font-family:'Cairo',sans-serif;direction:rtl;background:var(--bg);color:var
         <div class="card-body"><div id="adminPlatformNotificationsList" style="font-size:12px;line-height:1.9">جارٍ تحميل الإشعارات...</div>
           <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px"><label style="display:flex;align-items:center;gap:8px;margin:0"><input id="adminEmailNotifications" type="checkbox" style="width:auto"> استقبال الإشعارات المهمة على البريد</label><button class="btn-s" type="button" id="saveAdminNotificationPreferences">حفظ التفضيلات</button><button class="btn-p" type="button" id="sendQueuedNotificationEmails">إرسال رسائل البريد المعلقة</button></div>
           <div id="adminNotificationStatus" role="status" aria-live="polite" style="font-size:11px;color:var(--muted);margin-top:8px">البريد يحتاج إعداد مزود الإرسال وتفعيل تفضيل البريد.</div>
-        </div>
-      </div>
-      <div class="stats-row">
-        <div class="stat-card">
-          <div class="sc-top"><div class="sc-icon" style="background:#eff6ff"><span class="material-symbols-outlined" style="color:#0369a1">business</span></div><div class="sc-trend"><span class="material-symbols-outlined">trending_up</span>+12%</div></div>
-          <span class="sc-val stat-num" id="ov_inst">—</span><span class="sc-lbl">مؤسسة مفعّل حسابها</span>
-        </div>
-        <div class="stat-card">
-          <div class="sc-top"><div class="sc-icon" style="background:#f0fdf4"><span class="material-symbols-outlined" style="color:#059669">description</span></div><div class="sc-trend"><span class="material-symbols-outlined">trending_up</span>+28%</div></div>
-          <span class="sc-val stat-num" id="ov_certs">—</span><span class="sc-lbl">شهادة مسجلة</span>
-        </div>
-        <div class="stat-card">
-          <div class="sc-top"><div class="sc-icon" style="background:#fef9ee"><span class="material-symbols-outlined" style="color:#b08d48">approval</span></div></div>
-          <span class="sc-val stat-num" id="ov_pending">—</span><span class="sc-lbl">طلب اعتماد معلق</span>
-        </div>
-        <div class="stat-card">
-          <div class="sc-top"><div class="sc-icon" style="background:#fdf4ff"><span class="material-symbols-outlined" style="color:#7c3aed">work</span></div></div>
-          <span class="sc-val stat-num" id="ov_rec">—</span><span class="sc-lbl">طلب ترشيح جديد</span>
         </div>
       </div>
       <div class="card" style="margin:18px 0;border:1px solid #d9e6f2;background:linear-gradient(120deg,#f8fbff,#fff)">
@@ -382,7 +453,7 @@ body{font-family:'Cairo',sans-serif;direction:rtl;background:var(--bg);color:var
           <button class="btn-s" onclick="sp('employment-requests',null)">طلبات التواصل والتوظيف</button>
         </div>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">
+      <div class="ov-two">
         <div class="card">
           <div class="card-head"><span class="card-title">آخر طلبات الاعتماد</span><button class="btn-p" onclick="sp('requests',null)"><span class="material-symbols-outlined">arrow_back</span>عرض الكل</button></div>
           <div class="card-body"><div style="overflow-x:auto"><table class="tbl"><thead><tr><th>المؤسسة</th><th>التاريخ</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="ov_reqs"><tr><td colspan="4" style="text-align:center;padding:20px;color:var(--muted)">جاري التحميل...</td></tr></tbody></table></div></div>
@@ -652,6 +723,19 @@ const pendingPublicationConsents={};
 function adminEsc(v){return String(v??'—').replace(/[&<>\"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));}
 
 // ── AUTH ──────────────────────────────────────────────────────
+// Distinguishes a wrong password from a connection problem or too many attempts,
+// so the message on screen says what actually happened.
+function loginErrorMessage(error){
+  const status=Number(error&&(error.status||error.statusCode)||0);
+  const code=String((error&&(error.code||error.error_code))||'');
+  const text=String((error&&error.message)||'');
+  const all=(code+' '+text).toLowerCase();
+  if(status===429||/rate limit|too many requests|over_request_rate_limit/.test(all))return 'محاولات دخول كثيرة في وقت قصير. انتظر بضع دقائق ثم حاول مرة أخرى.';
+  if(status===0||status>=500||/failed to fetch|networkerror|network error|timeout|load failed/.test(all))return 'تعذر الاتصال بخادم المنصة. تحقق من اتصال الإنترنت ثم حاول مرة أخرى.';
+  if(status===400||/invalid_credentials|invalid login credentials|invalid grant/.test(all))return 'بيانات الدخول غير صحيحة. تأكد من البريد الإلكتروني وكلمة المرور.';
+  return 'تعذر تسجيل الدخول'+(status?' (رمز '+status+')':'')+'. حاول مرة أخرى.';
+}
+
 async function doLogin(){
   const email=document.getElementById('loginEmail').value.trim();
   const pass=document.getElementById('loginPass').value;
@@ -660,7 +744,7 @@ async function doLogin(){
   err.style.display='none';btn.disabled=true;btn.innerHTML='<span class="spin"></span>';
   const{data:loginData,error}=await sb.auth.signInWithPassword({email,password:pass});
   btn.disabled=false;btn.innerHTML='<span class="material-symbols-outlined">admin_panel_settings</span> دخول الإدارة';
-  if(error){err.textContent='بيانات الدخول غير صحيحة';err.style.display='block';return;}
+  if(error){err.textContent=loginErrorMessage(error);err.style.display='block';return;}
   const{data:isAdmin,error:adminErr}=await sb.rpc('is_platform_admin');
   if(adminErr||isAdmin!==true){await sb.auth.signOut();err.textContent='هذا الحساب ليس حساب إدارة';err.style.display='block';return;}
   document.getElementById('loginScreen').style.display='none';
@@ -676,6 +760,8 @@ function sp(name,el){
   document.getElementById('page-'+name).classList.add('active');
   document.getElementById('pageTitle').textContent=ptitles[name]||name;
   if(el)el.classList.add('active');
+  else{const navTarget=document.querySelector('.sb-item[onclick*="sp(\''+name+'\'"]');if(navTarget)navTarget.classList.add('active');}
+  closeSidebar();
   const loaders={'graduate-directory':loadGraduateDirectory,'graduate-memberships':()=>{loadInstitutionGraduateRequests();loadGraduateAccessRequests();loadGraduateMembershipRequests();},'employment-requests':loadEmploymentContactRequests,alumni:loadAlumniProfiles,'job-ads':loadJobAnnouncements,'training-ads':loadTrainingAnnouncements,institutions:loadInstitutions,'institution-directory':loadInstitutionDirectoryReviews,requests:loadReqs,certs:loadAdminCerts,'publication-consents':()=>{loadPublicationConsents();loadGraduateConsentAudit();},'add-cert':loadAdminCertificateForm,recruitment:loadRec,companies:loadCompanies,packages:loadPkgs,'academic-refs':loadAcademicReferences,reports:loadReports,support:()=>{loadSupportSettings();loadSupportInbox();startSupportRealtime();}};
   if(loaders[name])loaders[name]();
 }
@@ -822,26 +908,101 @@ async function rejectGraduateMembership(id){
  if(error){toast('تعذر رفض الطلب: '+error.message,'err');return;}toast('تم رفض الطلب وإظهار السبب للخريج','ok');loadGraduateMembershipRequests();
 }
 
+// ── DASHBOARD CARDS & MOBILE NAV ───────────────────────────────
+function toggleSidebar(){
+  const side=document.getElementById('adminSidebar'),ov=document.getElementById('sbOverlay'),btn=document.getElementById('sbMenuBtn');
+  if(!side)return;
+  const open=!side.classList.contains('open');
+  side.classList.toggle('open',open);
+  if(ov)ov.classList.toggle('show',open);
+  if(btn)btn.setAttribute('aria-expanded',open?'true':'false');
+}
+function closeSidebar(){
+  const side=document.getElementById('adminSidebar'),ov=document.getElementById('sbOverlay'),btn=document.getElementById('sbMenuBtn');
+  if(side)side.classList.remove('open');
+  if(ov)ov.classList.remove('show');
+  if(btn)btn.setAttribute('aria-expanded','false');
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSidebar();});
+
+const adminSections=[
+  {title:'الخريجون',icon:'groups',items:[
+    {n:'graduate-directory',t:'سجل الخريجين',d:'حسابات الخريجين وبيانات التواصل وحالة العضوية',icon:'groups',bg:'#eff6ff',fg:'#0369a1'},
+    {n:'graduate-memberships',t:'طلبات الخريجين والعضويات',d:'اعتماد حسابات الخريجين واشتراكات بوابة الخريج',icon:'verified_user',bg:'#f0fdf4',fg:'#059669'},
+    {n:'alumni',t:'إدارة ملفات التوظيف',d:'ملفات الخريجين والسير الذاتية المتاحة للتوظيف',icon:'school',bg:'#fef9ee',fg:'#b08d48'}
+  ]},
+  {title:'التوظيف والإعلانات',icon:'handshake',items:[
+    {n:'employment-requests',t:'طلبات التواصل والتوظيف',d:'طلبات التواصل بين الشركات والخريجين ومتابعة حالتها',icon:'handshake',bg:'#eff6ff',fg:'#0369a1'},
+    {n:'job-ads',t:'إعلانات الوظائف',d:'إضافة إعلانات الوظائف ومراجعتها',icon:'campaign',bg:'#f0fdf4',fg:'#059669'},
+    {n:'training-ads',t:'إعلانات الدورات',d:'إضافة إعلانات الدورات التدريبية',icon:'notifications_active',bg:'#fef9ee',fg:'#b08d48'}
+  ]},
+  {title:'المؤسسات',icon:'business',items:[
+    {n:'institutions',t:'إدارة المؤسسات',d:'اعتماد المؤسسات وضبط الكوتا وحالة الحساب',icon:'business',bg:'#eff6ff',fg:'#0369a1'},
+    {n:'institution-directory',t:'مراجعة دليل المراكز',d:'مراجعة ملفات المراكز التعريفية ونشرها في الدليل',icon:'storefront',bg:'#f0fdf4',fg:'#059669'},
+    {n:'requests',t:'طلبات الاعتماد',d:'طلبات انضمام المؤسسات الجديدة للمنصة',icon:'approval',bg:'#fef9ee',fg:'#b08d48'}
+  ]},
+  {title:'الشهادات',icon:'description',items:[
+    {n:'certs',t:'مراجعة الشهادات',d:'إدارة السجلات العلمية والشهادات المسجلة',icon:'description',bg:'#eff6ff',fg:'#0369a1'},
+    {n:'publication-consents',t:'موافقات النشر',d:'موافقات أصحاب الشهادات على الظهور في البحث العام',icon:'how_to_reg',bg:'#f0fdf4',fg:'#059669'},
+    {n:'add-cert',t:'إضافة شهادة',d:'تسجيل سجل أو شهادة جديدة يدويًا',icon:'add_circle',bg:'#fef9ee',fg:'#b08d48'},
+    {n:'verify',t:'تحقق يدوي',d:'التحقق من شهادة برقمها قبل الرد على أي استفسار',icon:'verified',bg:'#ecfeff',fg:'#0891b2'}
+  ]},
+  {title:'الشركات والدعم',icon:'business_center',items:[
+    {n:'recruitment',t:'طلبات الترشيح',d:'طلبات ترشيح الخريجين من الشركات المشتركة',icon:'work',bg:'#f5f3ff',fg:'#7c3aed'},
+    {n:'companies',t:'الشركات المشتركة',d:'حسابات الشركات ورصيد البحث وحالة البوابة',icon:'business_center',bg:'#eff6ff',fg:'#0369a1'},
+    {n:'support',t:'رسائل الدعم',d:'محادثات زوار المنصة والرد عليها',icon:'forum',bg:'#f0fdf4',fg:'#059669'}
+  ]},
+  {title:'النظام',icon:'settings',items:[
+    {n:'packages',t:'إدارة الباقات',d:'أسعار الباقات وكوتا الشهادات وحدود التشغيل',icon:'layers',bg:'#eff6ff',fg:'#0369a1'},
+    {n:'academic-refs',t:'قوائم المؤهلات العلمية',d:'الجامعات والكليات والدرجات العلمية',icon:'school',bg:'#f0fdf4',fg:'#059669'},
+    {n:'reports',t:'التقارير',d:'تصدير تقارير المؤسسات والشهادات والشركات',icon:'bar_chart',bg:'#fef9ee',fg:'#b08d48'},
+    {n:'sys',t:'إعدادات النظام',d:'اسم المنصة وبريد الدعم ووضع الصيانة',icon:'settings',bg:'#f5f3ff',fg:'#7c3aed'}
+  ]}
+];
+function renderAdminSections(){
+  const host=document.getElementById('overviewSections');if(!host)return;
+  host.innerHTML=adminSections.map(g=>`<div class="sec-group"><div class="sec-group-head"><span class="material-symbols-outlined">${g.icon}</span><span class="sec-group-title">${g.title}</span><div class="sec-group-line"></div></div><div class="sec-grid">${g.items.map(it=>`<button type="button" class="sec-card" onclick="sp('${it.n}',null)"><span class="sec-card-ic" style="background:${it.bg}"><span class="material-symbols-outlined" style="color:${it.fg}">${it.icon}</span></span><span class="sec-card-txt"><span class="sec-card-title">${it.t}</span><span class="sec-card-desc">${it.d}</span></span><span class="material-symbols-outlined sec-card-arrow">chevron_left</span></button>`).join('')}</div></div>`).join('');
+}
+function setOvValue(id,value){
+  const el=document.getElementById(id);if(!el)return;
+  if(value===null||value===undefined||Number.isNaN(Number(value))){el.textContent='—';el.classList.add('empty');el.title='غير متاح حاليًا';return;}
+  el.textContent=Number(value).toLocaleString('ar-EG');el.classList.remove('empty');el.removeAttribute('title');
+}
+async function countPendingGraduates(){
+  try{
+    const [access,membership]=await Promise.all([
+      sb.from('graduate_access_requests').select('id',{count:'exact',head:true}).eq('status','pending'),
+      sb.from('graduate_membership_requests').select('id',{count:'exact',head:true}).eq('status','pending')
+    ]);
+    if(access.error||membership.error)return null;
+    return (access.count||0)+(membership.count||0);
+  }catch(e){return null;}
+}
+
 // ── OVERVIEW ──────────────────────────────────────────────────
 async function loadOverview(){
   const [
     {data:stats,error:statsErr},
     {data:pending,error:pendingErr},
     {data:approved,error:approvedErr},
-    {data:newRecruitment,error:recErr}
+    {data:newRecruitment,error:recErr},
+    pendingGraduates
   ]=await Promise.all([
     sb.rpc('admin_platform_stats'),
     sb.rpc('admin_list_institutions',{p_status:'pending'}),
     sb.rpc('admin_list_institutions',{p_status:'approved'}),
-    sb.rpc('admin_list_recruitment_requests',{p_status:'new'})
+    sb.rpc('admin_list_recruitment_requests',{p_status:'new'}),
+    countPendingGraduates()
   ]);
   const failure=statsErr||pendingErr||approvedErr||recErr;
   if(failure){toast(failure.message||'تعذر تحميل إحصائيات لوحة الإدارة','err');return;}
   const totals=stats||{};
-  document.getElementById('ov_inst').textContent=Number(totals.approved_institutions||0).toLocaleString('ar-EG');
-  document.getElementById('ov_certs').textContent=Number(totals.certificates||0).toLocaleString('ar-EG');
-  document.getElementById('ov_pending').textContent=Number(totals.pending_institutions||0).toLocaleString('ar-EG');
-  document.getElementById('ov_rec').textContent=(newRecruitment||[]).length.toLocaleString('ar-EG');
+  setOvValue('ov_inst',Number(totals.approved_institutions||0));
+  setOvValue('ov_certs',Number(totals.certificates||0));
+  setOvValue('ov_active',(totals.active_certificates===undefined||totals.active_certificates===null)?null:Number(totals.active_certificates));
+  setOvValue('ov_pending',Number(totals.pending_institutions||0));
+  setOvValue('ov_graduates',pendingGraduates);
+  setOvValue('ov_rec',(newRecruitment||[]).length);
   document.getElementById('ov_reqs').innerHTML=!(pending||[]).length?'<tr><td colspan="4" style="text-align:center;padding:16px;color:var(--muted)">لا توجد طلبات معلقة</td></tr>':pending.slice(0,5).map(r=>`<tr><td>${adminEsc(r.name||'—')}</td><td>${r.created_at?new Date(r.created_at).toLocaleDateString('ar-EG'):'—'}</td><td><span class="badge bwarn">معلق</span></td><td><button onclick="setInstSt('${r.id}','approved')" class="btn-p" style="font-size:10px;padding:5px 10px">اعتماد</button></td></tr>`).join('');
   document.getElementById('ov_quota').innerHTML=(approved||[]).slice(0,6).map(i=>{const used=Number(i.quota_used||0),total=Number(i.quota_total||0),p=total?Math.min(100,Math.round(used/total*100)):0;return `<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px"><span style="font-weight:600;color:var(--navy)">${adminEsc(i.name||'—')}</span><span style="color:var(--muted)">${used}/${total}</span></div><div class="q-bar"><div class="q-fill ${p>=90?'danger':p>=75?'warn':''}" style="width:${p}%"></div></div></div>`}).join('')||'<div style="text-align:center;padding:20px;color:var(--muted)">لا توجد مؤسسات معتمدة</div>';
 }
@@ -1787,6 +1948,7 @@ async function runAdminAiInsights(){
  finally{btn.disabled=false;btn.innerHTML='<span class="material-symbols-outlined">analytics</span> تحليل وضع المنصة';}
 }
 document.getElementById('runAdminAiInsights')?.addEventListener('click',runAdminAiInsights);
+renderAdminSections();
 window.addEventListener('load',async()=>{
   const{data:{session}}=await sb.auth.getSession();
   if(!session)return;
