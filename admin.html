@@ -723,6 +723,19 @@ const pendingPublicationConsents={};
 function adminEsc(v){return String(v??'—').replace(/[&<>\"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));}
 
 // ── AUTH ──────────────────────────────────────────────────────
+// Distinguishes a wrong password from a connection problem or too many attempts,
+// so the message on screen says what actually happened.
+function loginErrorMessage(error){
+  const status=Number(error&&(error.status||error.statusCode)||0);
+  const code=String((error&&(error.code||error.error_code))||'');
+  const text=String((error&&error.message)||'');
+  const all=(code+' '+text).toLowerCase();
+  if(status===429||/rate limit|too many requests|over_request_rate_limit/.test(all))return 'محاولات دخول كثيرة في وقت قصير. انتظر بضع دقائق ثم حاول مرة أخرى.';
+  if(status===0||status>=500||/failed to fetch|networkerror|network error|timeout|load failed/.test(all))return 'تعذر الاتصال بخادم المنصة. تحقق من اتصال الإنترنت ثم حاول مرة أخرى.';
+  if(status===400||/invalid_credentials|invalid login credentials|invalid grant/.test(all))return 'بيانات الدخول غير صحيحة. تأكد من البريد الإلكتروني وكلمة المرور.';
+  return 'تعذر تسجيل الدخول'+(status?' (رمز '+status+')':'')+'. حاول مرة أخرى.';
+}
+
 async function doLogin(){
   const email=document.getElementById('loginEmail').value.trim();
   const pass=document.getElementById('loginPass').value;
@@ -731,7 +744,7 @@ async function doLogin(){
   err.style.display='none';btn.disabled=true;btn.innerHTML='<span class="spin"></span>';
   const{data:loginData,error}=await sb.auth.signInWithPassword({email,password:pass});
   btn.disabled=false;btn.innerHTML='<span class="material-symbols-outlined">admin_panel_settings</span> دخول الإدارة';
-  if(error){err.textContent='بيانات الدخول غير صحيحة';err.style.display='block';return;}
+  if(error){err.textContent=loginErrorMessage(error);err.style.display='block';return;}
   const{data:isAdmin,error:adminErr}=await sb.rpc('is_platform_admin');
   if(adminErr||isAdmin!==true){await sb.auth.signOut();err.textContent='هذا الحساب ليس حساب إدارة';err.style.display='block';return;}
   document.getElementById('loginScreen').style.display='none';
