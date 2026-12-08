@@ -24,6 +24,13 @@ table{width:100%;border-collapse:collapse;min-width:640px}th,td{text-align:right
 @media(max-width:460px){.grid,.stats{grid-template-columns:1fr}.card{padding:14px}}
 
 .team-modal{position:fixed;inset:0;z-index:1000;background:#0c2d4e99;display:none;align-items:center;justify-content:center;padding:16px}.graduate-access-modal{position:fixed;inset:0;z-index:1200;background:#0c2d4ecc;display:none;align-items:center;justify-content:center;padding:16px}.graduate-access-modal.open{display:flex}.graduate-access-card{width:min(100%,520px);background:#fff;border-radius:16px;padding:22px;box-shadow:0 20px 60px #0c2d4e55}.graduate-access-card h2{margin:0 0 8px;font-size:18px}.graduate-access-card .password-field{font-family:monospace;direction:ltr;font-size:17px;font-weight:800;letter-spacing:1px}.team-modal.open{display:flex}.team-modal-card{width:min(100%,520px);max-height:85vh;overflow:auto;background:#fff;border-radius:16px;padding:20px;box-shadow:0 20px 60px #0c2d4e33}.team-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}.team-modal-head h2{font-size:17px;margin:0}.team-branch-choice{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:10px;margin:8px 0;cursor:pointer}.team-branch-choice input{width:18px;height:18px;flex:none}.team-modal-actions{display:flex;justify-content:flex-start;gap:8px;margin-top:16px} .team-modal-actions button:disabled{opacity:.55;cursor:wait}.team-status-btn{white-space:nowrap}.team-status-active{color:#166534;background:#f0fdf4}.team-status-paused{color:#9f1239;background:#fff1f2}
+.export-check{width:18px;height:18px;accent-color:var(--blue);cursor:pointer}
+.export-progress{height:10px;border-radius:99px;background:#e8eef6;overflow:hidden;margin:10px 0}
+.export-progress-fill{height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--gold));transition:width .25s}
+.export-errors{margin-top:10px;max-height:150px;overflow:auto;font-size:11px;line-height:1.7}
+.export-errors b{display:block;margin-bottom:4px}
+.export-format{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.export-format select{width:auto;min-width:170px}
 </style></head>
 <body>
 <header><div><h1>إدارة الفروع والفريق</h1><p id="orgTitle">مساحة تشغيل المؤسسة متعددة الفروع</p></div><a href="institution.html">العودة إلى اختيار مساحة العمل ←</a></header>
@@ -201,14 +208,43 @@ table{width:100%;border-collapse:collapse;min-width:640px}th,td{text-align:right
    <div class="field"><label for="certificateTo">تاريخ الإصدار إلى</label><input id="certificateTo" type="date"></div>
   </div>
   <div class="actions"><button class="btn" id="loadCertificateRegisterBtn">تحديث السجل</button><button class="btn light" id="clearCertificateFiltersBtn">مسح الفلاتر</button></div>
+  <div class="actions export-format">
+   <label for="certificateExportFormat" style="margin:0">صيغة التصدير</label>
+   <select id="certificateExportFormat">
+    <option value="both">PDF للطباعة + PNG للواتساب</option>
+    <option value="pdf">PDF فقط</option>
+    <option value="png">PNG فقط</option>
+   </select>
+   <button class="btn gold" id="exportSelectedCertsBtn" disabled>تصدير المحدد (0)</button>
+   <button class="btn" id="exportFilteredCertsBtn" disabled>تصدير كل النتائج المفلترة</button>
+  </div>
+  <p class="muted">يُنشئ التصدير ملف ZIP واحدًا يحتوي لكل شهادة ملف PDF للطباعة وملف PNG للواتساب، باسم المتدرب ورقم الشهادة، مع رمز التحقق QR وبيانات الشهادة. يتم التوليد داخل المتصفح ولا تُرفع أي بيانات. الحد الأقصى 150 شهادة في المرة الواحدة.</p>
  </div>
  <div class="stats">
   <div class="stat"><span class="muted">إجمالي الشهادات المعروضة</span><b id="certificateTotal">—</b></div>
   <div class="stat"><span class="muted">سارية</span><b id="certificateActive">—</b></div>
   <div class="stat"><span class="muted">موقوفة / ملغاة</span><b id="certificateInactive">—</b></div>
  </div>
- <div class="card"><div class="table-wrap"><table><thead><tr><th>رقم الشهادة</th><th>المتدرب</th><th>الدورة</th><th>الفرع</th><th>تاريخ الإصدار</th><th>الحالة</th><th>ملف المتدرب</th><th>الشهادة</th></tr></thead><tbody id="certificateRegisterRows"><tr><td colspan="8" class="empty">اضغط تحديث السجل لعرض الشهادات</td></tr></tbody></table></div><p class="muted" id="certificateRegisterNote">تُطبق صلاحيات قاعدة البيانات ونطاق الفروع على النتائج. لا يتم تغيير حالة أي شهادة من هذا السجل.</p></div>
+ <div class="card"><div class="table-wrap"><table><thead><tr><th style="width:34px"><input type="checkbox" id="certificateSelectAll" aria-label="تحديد كل الشهادات المعروضة" title="تحديد الكل"></th><th>رقم الشهادة</th><th>المتدرب</th><th>الدورة</th><th>الفرع</th><th>تاريخ الإصدار</th><th>الحالة</th><th>ملف المتدرب</th><th>الشهادة</th></tr></thead><tbody id="certificateRegisterRows"><tr><td colspan="8" class="empty">اضغط تحديث السجل لعرض الشهادات</td></tr></tbody></table></div><p class="muted" id="certificateRegisterNote">تُطبق صلاحيات قاعدة البيانات ونطاق الفروع على النتائج. لا يتم تغيير حالة أي شهادة من هذا السجل.</p></div>
 </section>
+<div class="team-modal" id="certificateExportModal" role="dialog" aria-modal="true" aria-labelledby="certificateExportTitle">
+ <div class="team-modal-card">
+  <div class="team-modal-head"><h2 id="certificateExportTitle">تصدير الشهادات</h2><button class="btn light" type="button" id="closeCertificateExport">إغلاق</button></div>
+  <p class="muted" id="certificateExportSummary">—</p>
+  <div class="export-progress" id="certificateExportBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="export-progress-fill" id="certificateExportFill"></div></div>
+  <p class="muted" id="certificateExportCurrent" aria-live="polite">—</p>
+  <div class="stats" style="grid-template-columns:repeat(3,1fr)">
+   <div class="stat"><span class="muted">تم تصديرها</span><b id="certificateExportDone">0</b></div>
+   <div class="stat"><span class="muted">فشلت</span><b id="certificateExportFailed">0</b></div>
+   <div class="stat"><span class="muted">متبقية</span><b id="certificateExportLeft">0</b></div>
+  </div>
+  <div class="notice error export-errors" id="certificateExportErrors" style="display:none"></div>
+  <div class="team-modal-actions">
+   <button class="btn light" type="button" id="cancelCertificateExport">إيقاف التصدير</button>
+   <button class="btn" type="button" id="downloadCertificateExportAgain" hidden>تنزيل الملف مرة أخرى</button>
+  </div>
+ </div>
+</div>
 <div class="team-modal" id="traineeProfileModal" role="dialog" aria-modal="true" aria-labelledby="traineeProfileTitle">
  <div class="team-modal-card">
   <div class="team-modal-head"><h2 id="traineeProfileTitle">ملف المتدرب</h2><button class="btn light" type="button" id="closeTraineeProfile">إغلاق</button></div>
@@ -272,6 +308,7 @@ table{width:100%;border-collapse:collapse;min-width:640px}th,td{text-align:right
  <div class="card"><h2>متابعة المتدربين</h2><p class="muted">أعلى 10 متدربين من حيث نسبة الحضور، مع عدد مرات الحضور والغياب.</p><div class="table-wrap"><table><thead><tr><th>المتدرب</th><th>الفرع</th><th>الدورات</th><th>حاضر</th><th>غائب</th><th>نسبة الحضور</th></tr></thead><tbody id="traineePerformanceRows"><tr><td colspan="6" class="empty">اعرض التقرير أولاً</td></tr></tbody></table></div></div>
 </section>
 </main>
+<script src="certificate-batch-export.js"></script>
 <script>
 const SUPABASE_URL='https://snteiiavvaaumgaegazn.supabase.co';
 const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNudGVpaWF2dmFhdW1nYWVnYXpuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM0ODEyODYsImV4cCI6MjA5OTA1NzI4Nn0.7kmeHkDL1xNcNbUGwds-kUyIa7R6KbJkndDZM1qVk6A';
@@ -303,16 +340,41 @@ async function loadInstitutionCertificates(force=false){
   renderInstitutionCertificates();
   $('certificateRegisterNote').textContent=institutionCertificates.length===2000?'تم تحميل أول 2000 شهادة فقط؛ استخدم الفلاتر لتضييق النتائج.':'تُطبق صلاحيات قاعدة البيانات ونطاق الفروع على النتائج. لا يتم تغيير حالة أي شهادة من هذا السجل.';
  }catch(error){
-  certificateRegisterLoaded=false;emptyRow('certificateRegisterRows',8,'تعذر تحميل سجل الشهادات: '+(error.message||'خطأ غير معروف'));
+  certificateRegisterLoaded=false;emptyRow('certificateRegisterRows',9,'تعذر تحميل سجل الشهادات: '+(error.message||'خطأ غير معروف'));
   say('تعذر تحميل سجل الشهادات: '+(error.message||'خطأ غير معروف'),'error');
  }finally{if(btn){btn.disabled=false;btn.textContent='تحديث السجل';}}
 }
-function renderInstitutionCertificates(){
+let certificateExportSelection=new Set();
+let certificateExportRunning=false;
+let certificateExportLast=null;
+let certificateExportController=null;
+const CERTIFICATE_EXPORT_MAX=150;
+function filteredInstitutionCertificates(){
  const search=$('certificateSearch').value.trim().toLocaleLowerCase('ar'),branch=$('certificateBranchFilter').value,status=$('certificateStatusFilter').value,from=$('certificateFrom').value,to=$('certificateTo').value;
- const rows=institutionCertificates.filter(cert=>{
+ return institutionCertificates.filter(cert=>{
   const trainee=cert.institution_trainees||{},haystack=[cert.cert_number,cert.student_name,cert.student_name_en,cert.course,trainee.full_name,trainee.full_name_en].join(' ').toLocaleLowerCase('ar');
   return (!search||haystack.includes(search))&&(!branch||cert.branch_id===branch)&&(!status||cert.status===status)&&(!from||cert.issue_date>=from)&&(!to||cert.issue_date<=to);
  });
+}
+function pruneCertificateSelection(){
+ const known=new Set(institutionCertificates.map(c=>c.id));
+ [...certificateExportSelection].forEach(id=>{if(!known.has(id))certificateExportSelection.delete(id);});
+}
+function updateCertificateExportControls(rows){
+ const visible=rows||filteredInstitutionCertificates();
+ const selected=visible.filter(c=>certificateExportSelection.has(c.id)).length,total=visible.length;
+ const selBtn=$('exportSelectedCertsBtn'),allBtn=$('exportFilteredCertsBtn'),selectAll=$('certificateSelectAll');
+ if(selBtn){selBtn.disabled=certificateExportRunning||selected===0;selBtn.textContent='تصدير المحدد ('+selected+')';}
+ if(allBtn){allBtn.disabled=certificateExportRunning||total===0;allBtn.textContent='تصدير كل النتائج المفلترة ('+total+')';}
+ if(selectAll){selectAll.disabled=certificateExportRunning||total===0;selectAll.checked=total>0&&selected===total;selectAll.indeterminate=selected>0&&selected<total;}
+}
+function toggleCertificateSelection(id,checked){
+ if(checked)certificateExportSelection.add(id);else certificateExportSelection.delete(id);
+ updateCertificateExportControls();
+}
+function renderInstitutionCertificates(){
+ pruneCertificateSelection();
+ const rows=filteredInstitutionCertificates();
  $('certificateTotal').textContent=rows.length;
  $('certificateActive').textContent=rows.filter(x=>x.status==='active').length;
  $('certificateInactive').textContent=rows.filter(x=>['suspended','revoked'].includes(x.status)).length;
@@ -321,9 +383,99 @@ function renderInstitutionCertificates(){
   const statusLabel=certificateStatusLabels[cert.status]||cert.status||'غير محددة';
   const certLink='certificate.html?id='+encodeURIComponent(cert.cert_number)+'&template=uploaded-2-html';
   const profile=cert.trainee_id?'<button class="btn light" type="button" data-trainee-profile="'+esc(cert.id)+'">فتح الملف</button>':'<span class="muted">غير مرتبط بملف</span>';
-  return '<tr><td dir="ltr">'+certificateEsc(cert.cert_number)+'</td><td>'+certificateEsc(trainee.full_name||cert.student_name)+'</td><td>'+certificateEsc(cert.course)+'</td><td>'+certificateEsc(branchName)+'</td><td>'+certificateEsc(cert.issue_date)+'</td><td><span class="pill">'+certificateEsc(statusLabel)+'</span></td><td>'+profile+'</td><td><a class="btn light" href="'+certLink+'" target="_blank" rel="noopener">عرض الشهادة</a></td></tr>';
- }).join('')||'<tr><td colspan="8" class="empty">لا توجد شهادات تطابق معايير البحث.</td></tr>';
+  const checked=certificateExportSelection.has(cert.id)?' checked':'';
+  return '<tr><td><input type="checkbox" class="export-check" data-cert-select="'+esc(cert.id)+'"'+checked+' aria-label="تحديد الشهادة '+certificateEsc(cert.cert_number)+'"></td><td dir="ltr">'+certificateEsc(cert.cert_number)+'</td><td>'+certificateEsc(trainee.full_name||cert.student_name)+'</td><td>'+certificateEsc(cert.course)+'</td><td>'+certificateEsc(branchName)+'</td><td>'+certificateEsc(cert.issue_date)+'</td><td><span class="pill">'+certificateEsc(statusLabel)+'</span></td><td>'+profile+'</td><td><a class="btn light" href="'+certLink+'" target="_blank" rel="noopener">عرض الشهادة</a></td></tr>';
+ }).join('')||'<tr><td colspan="9" class="empty">لا توجد شهادات تطابق معايير البحث.</td></tr>';
  $('certificateRegisterRows').querySelectorAll('[data-trainee-profile]').forEach(btn=>btn.addEventListener('click',()=>openCertificateTraineeProfile(btn.dataset.traineeProfile)));
+ $('certificateRegisterRows').querySelectorAll('[data-cert-select]').forEach(box=>box.addEventListener('change',()=>toggleCertificateSelection(box.dataset.certSelect,box.checked)));
+ updateCertificateExportControls(rows);
+}
+function certificateExportRows(mode){
+ const rows=filteredInstitutionCertificates();
+ return mode==='selected'?rows.filter(c=>certificateExportSelection.has(c.id)):rows;
+}
+function setCertificateExportProgress(state){
+ const finished=state.done+state.failed,total=state.total||1,pct=Math.min(100,Math.round((finished/total)*100));
+ $('certificateExportFill').style.width=pct+'%';
+ $('certificateExportBar').setAttribute('aria-valuenow',String(pct));
+ $('certificateExportDone').textContent=state.done;
+ $('certificateExportFailed').textContent=state.failed;
+ $('certificateExportLeft').textContent=Math.max(0,state.total-finished);
+ const phases={preparing:'جارٍ تجهيز محرك التصدير',rendering:'جارٍ تجهيز بيانات الشهادة',capturing:'جارٍ تصوير الشهادة',running:'جارٍ التصدير',packaging:'جارٍ ضغط الملفات',done:'اكتمل التصدير'};
+ let line=phases[state.phase]||'جارٍ التصدير';
+ if(state.index&&state.total)line+=' — '+state.index+' من '+state.total;
+ if(state.current)line+=' — '+((state.current.name||'')?state.current.name+' — ':'')+state.current.certNumber;
+ $('certificateExportCurrent').textContent=line;
+}
+function renderCertificateExportFailures(failures){
+ const box=$('certificateExportErrors');
+ if(!failures||!failures.length){box.style.display='none';box.innerHTML='';return;}
+ const shown=failures.slice(0,12).map(f=>'<div>'+(f.name?esc(f.name)+' — ':'')+'<span dir="ltr">'+esc(f.certNumber)+'</span>: '+esc(f.message)+'</div>').join('');
+ box.innerHTML='<b>لم يتم تصدير '+failures.length+' شهادة:</b>'+shown+(failures.length>12?'<div>و'+esc(failures.length-12)+' أخرى...</div>':'');
+ box.style.display='block';
+}
+function downloadCertificateBlob(blob,name){
+ const url=URL.createObjectURL(blob),link=document.createElement('a');
+ link.href=url;link.download=name;link.rel='noopener';
+ document.body.appendChild(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+async function startCertificateExport(mode){
+ if(certificateExportRunning)return;
+ if(!window.CertificateBatchExport)return say('وحدة التصدير لم تُحمّل. حدّث الصفحة ثم أعد المحاولة.','error');
+ const rows=certificateExportRows(mode);
+ if(!rows.length)return say(mode==='selected'?'حدد شهادة واحدة على الأقل من الجدول أولًا.':'لا توجد شهادات مطابقة للفلاتر الحالية.','error');
+ if(rows.length>CERTIFICATE_EXPORT_MAX)return say('التصدير داخل المتصفح يعمل حتى '+CERTIFICATE_EXPORT_MAX+' شهادة في المرة الواحدة، واخترت '+rows.length+'. ضيّق الفلاتر أو صدّر على دفعات.','error');
+ const format=$('certificateExportFormat').value;
+ const items=rows.map(cert=>({
+  certNumber:cert.cert_number,
+  name:(cert.institution_trainees&&cert.institution_trainees.full_name)||cert.student_name||'',
+  course:cert.course||'',
+  issueDate:cert.issue_date||'',
+  status:cert.status||''
+ }));
+ certificateExportRunning=true;certificateExportLast=null;
+ updateCertificateExportControls();
+ $('certificateExportTitle').textContent='تصدير '+rows.length+' شهادة';
+ $('certificateExportSummary').textContent='جارٍ تجهيز محرك التصدير...';
+ $('certificateExportCurrent').textContent='—';
+ $('certificateExportDone').textContent='0';
+ $('certificateExportFailed').textContent='0';
+ $('certificateExportLeft').textContent=String(rows.length);
+ $('certificateExportFill').style.width='0%';
+ $('certificateExportBar').setAttribute('aria-valuenow','0');
+ renderCertificateExportFailures([]);
+ $('cancelCertificateExport').hidden=false;
+ $('closeCertificateExport').hidden=true;
+ $('downloadCertificateExportAgain').hidden=true;
+ $('certificateExportModal').classList.add('open');
+ try{
+  const result=await window.CertificateBatchExport.run(items,{
+   format,
+   onStart(controller){certificateExportController=controller;},
+   onProgress:setCertificateExportProgress,
+   onItemError(failure){renderCertificateExportFailures((certificateExportLast&&certificateExportLast.failures)||[failure]);}
+  });
+  certificateExportLast=result;
+  downloadCertificateBlob(result.blob,result.zipName);
+  $('certificateExportSummary').textContent='تم إنشاء '+result.succeeded+' شهادة'+(result.failed?' وفشل '+result.failed:'')+' في ملف '+result.zipName+' — بدأ تنزيل الملف.'+(result.fontsEmbedded?'':' تنبيه: تعذر تضمين خطوط الشهادة في هذه الجلسة، فقد يظهر الخط في الملفات بشكل مختلف عن الشهادة على الشاشة.');
+  $('certificateExportCurrent').textContent=result.cancelled?'تم إيقاف التصدير وتم تنزيل ما اكتمل.':'اكتمل التصدير.';
+  $('certificateExportFill').style.width='100%';
+  $('certificateExportBar').setAttribute('aria-valuenow','100');
+  renderCertificateExportFailures(result.failures);
+  $('downloadCertificateExportAgain').hidden=false;
+  say('تم تصدير '+result.succeeded+' شهادة في ملف '+result.zipName+'.','success');
+ }catch(error){
+  $('certificateExportSummary').textContent='تعذر إكمال التصدير: '+(error&&error.message?error.message:'خطأ غير معروف');
+  $('certificateExportCurrent').textContent='لم يتم إنشاء ملف.';
+  renderCertificateExportFailures((error&&error.failures)||[]);
+  say('تعذر إكمال التصدير: '+(error&&error.message?error.message:'خطأ غير معروف'),'error');
+ }finally{
+  certificateExportRunning=false;certificateExportController=null;
+  $('cancelCertificateExport').hidden=true;
+  $('closeCertificateExport').hidden=false;
+  updateCertificateExportControls();
+ }
 }
 async function openCertificateTraineeProfile(certificateId){
  const cert=institutionCertificates.find(x=>x.id===certificateId);if(!cert)return;
@@ -382,6 +534,17 @@ $('clearCertificateFiltersBtn').addEventListener('click',()=>{
  ['certificateBranchFilter','certificateStatusFilter'].forEach(id=>$(id).value='');
  renderInstitutionCertificates();
 });
+$('certificateSelectAll').addEventListener('change',event=>{
+ const rows=filteredInstitutionCertificates();
+ if(event.target.checked)rows.forEach(cert=>certificateExportSelection.add(cert.id));else rows.forEach(cert=>certificateExportSelection.delete(cert.id));
+ renderInstitutionCertificates();
+});
+$('exportSelectedCertsBtn').addEventListener('click',()=>startCertificateExport('selected'));
+$('exportFilteredCertsBtn').addEventListener('click',()=>startCertificateExport('filtered'));
+$('cancelCertificateExport').addEventListener('click',()=>{if(certificateExportController)certificateExportController.cancel();});
+$('closeCertificateExport').addEventListener('click',()=>$('certificateExportModal').classList.remove('open'));
+$('certificateExportModal').addEventListener('click',event=>{if(event.target===$('certificateExportModal')&&!certificateExportRunning)$('certificateExportModal').classList.remove('open');});
+$('downloadCertificateExportAgain').addEventListener('click',()=>{if(certificateExportLast)downloadCertificateBlob(certificateExportLast.blob,certificateExportLast.zipName);});
 const attendanceLabels={present:'حاضر',absent:'غائب',late:'متأخر',excused:'معذور'};
 let attendanceRosterRows=[];
 function setupAttendanceManager(){
