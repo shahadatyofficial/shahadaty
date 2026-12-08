@@ -4,10 +4,17 @@
  * Batch export for the Shahadaty certificate register.
  *
  * Takes a list of certificate numbers and produces one ZIP holding, per
- * certificate, a PDF (print) and a PNG (WhatsApp). Both files are rasterised
- * from the live certificate.html print view, so the exported document is the
- * same template the platform already shows, with its QR code and certificate
- * number rendered on it.
+ * certificate, a PDF (print) and a PNG (WhatsApp). Each file is the certificate
+ * as the platform already renders it, with its QR code and certificate number
+ * on it, named after the trainee and the certificate number.
+ *
+ * How it works: certificate.html is loaded into a hidden same-origin frame,
+ * one certificate at a time. The frame's own code fetches the record and fills
+ * the template; this module then tidies the frame for capture (no toolbar, no
+ * page padding), redraws the QR at a higher resolution so it scans, captures
+ * the certificate with html-to-image, builds the PDF with jsPDF and the PNG
+ * with canvas, and packs the batch with JSZip. The certificate template itself
+ * is not modified.
  *
  * Everything runs in the browser. The helper libraries (html-to-image, jsPDF,
  * JSZip) are fetched from jsDelivr the first time an export starts, so the
@@ -38,7 +45,6 @@
   };
 
   var parentLibs = { promise: null, jsPDF: null, JSZip: null };
-  var frameLib = { promise: null };
 
   function sleep(ms) {
     return new Promise(function (resolve) { setTimeout(resolve, ms); });
@@ -137,62 +143,6 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* The hidden certificate frame                                        */
-  /* ------------------------------------------------------------------ */
-
-  function createFrame(options) {
-    var frame = document.createElement('iframe');
-    frame.setAttribute('aria-hidden', 'true');
-    frame.setAttribute('tabindex', '-1');
-    frame.title = 'قالب الشهادة';
-    // Kept in the layout (a hidden frame paints blank) but far outside the viewport.
-    frame.style.cssText = 'position:fixed;top:0;left:-20000px;width:1024px;height:724px;border:0;pointer-events:none;';
-    frame.src = options.certificatePage + '?id=' + encodeURIComponent(options.firstId) +
-      '&template=' + encodeURIComponent(options.template) + '&embed=1';
-    document.body.appendChild(frame);
-    return frame;
-  }
-
-  function waitForFrameApi(frame, timeoutMs) {
-    var started = Date.now();
-    return new Promise(function (resolve, reject) {
-      function poll() {
-        var win, doc;
-        try {
-          win = frame.contentWindow;
-          doc = frame.contentDocument || (win && win.document);
-        } catch (err) {
-          reject(new Error('تعذر الوصول إلى صفحة الشهادة داخل الإطار.'));
-          return;
-        }
-        if (win && doc && win.ShahadatyCertificate && win.ShahadatyCertificate.version) {
-          resolve({ win: win, doc: doc, api: win.ShahadatyCertificate });
-          return;
-        }
-        if (Date.now() - started > timeoutMs) {
-          reject(new Error('لم تُحمّل صفحة الشهادة في الوقت المتوقع. تحقق من الاتصال ثم أعد المحاولة.'));
-          return;
-        }
-        setTimeout(poll, 120);
-      }
-      poll();
-    });
-  }
-
-  function ensureFrameLibrary(ctx) {
-    if (ctx.win.htmlToImage && ctx.win.htmlToImage.toPng) return Promise.resolve(ctx.win.htmlToImage);
-    if (!frameLib.promise || frameLib.doc !== ctx.doc) {
-      frameLib = { doc: ctx.doc, promise: loadScriptIn(ctx.doc, CDN.htmlToImage) };
-    }
-    return frameLib.promise.then(function () {
-      if (!ctx.win.htmlToImage || !ctx.win.htmlToImage.toPng) {
-        throw new Error('تعذر تهيئة محرك تصوير الشهادة.');
-      }
-      return ctx.win.htmlToImage;
-    });
-  }
-
-  /* ------------------------------------------------------------------ */
   /* Web fonts                                                           */
   /* ------------------------------------------------------------------ */
 
@@ -244,28 +194,148 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* The hidden certificate frame                                        */
+  /* ------------------------------------------------------------------ */
+
+  function createFrame() {
+    var frame = document.createElement('iframe');
+    frame.setAttribute('aria-hidden', 'true');
+    frame.setAttribute('tabindex', '-1');
+    frame.title = 'قالب الشهادة';
+    // Kept in the layout (a hidden frame paints blank) but far outside the viewport.
+    frame.style.cssText = 'position:fixed;top:0;left:-20000px;width:1024px;height:724px;border:0;pointer-events:none;';
+    document.body.appendChild(frame);
+    return frame;
+  }
+
+  function certificateUrl(options, certNumber) {
+    return options.certificatePage + '?id=' + encodeURIComponent(certNumber) +
+      '&template=' + encodeURIComponent(options.template);
+  }
+
+  function loadFrame(frame, url, timeoutMs) {
+    return new Promise(function (resolve, reject) {
+      var settled = false;
+      var timer = null;
+      function finish(err) {
+        if (settled) return;
+        settled = true;
+        if (timer) clearTimeout(timer);
+        frame.removeEventListener('load', onLoad);
+        if (err) reject(err); else resolve();
+      }
+      function onLoad() { finish(null); }
+      frame.addEventListener('load', onLoad);
+      timer = setTimeout(function () {
+        finish(new Error('انتهت مهلة تحميل صفحة الشهادة. تحقق من الاتصال ثم أعد المحاولة.'));
+      }, timeoutMs);
+      frame.src = url;
+    });
+  }
+
+  function frameDocuments(frame) {
+    var win = frame.contentWindow;
+    var doc = frame.contentDocument || (win && win.document);
+    if (!win || !doc) throw new Error('تعذر الوصول إلى صفحة الشهادة داخل الإطار.');
+    return { win: win, doc: doc };
+  }
+
+  // The template fetches its record and fills the DOM itself; wait until the
+  // number on the page is the one we asked for and the fonts are in.
+  function waitForRendered(doc, certNumber, timeoutMs) {
+    var started = Date.now();
+    return new Promise(function (resolve, reject) {
+      function poll() {
+        var numberEl = doc.querySelector('.font-mono.text-sm.font-extrabold');
+        var errorHeading = doc.querySelector('main h2');
+        if (errorHeading && /تعذر عرض الشهادة/.test(errorHeading.textContent || '')) {
+          var detail = doc.querySelector('main p');
+          reject(new Error((detail && detail.textContent) || 'تعذر عرض الشهادة.'));
+          return;
+        }
+        var shown = numberEl ? String(numberEl.textContent || '').trim() : '';
+        var fontsReady = !doc.fonts || doc.fonts.status === 'loaded';
+        if (shown === certNumber && fontsReady) {
+          requestAnimationFrame(function () { requestAnimationFrame(resolve); });
+          return;
+        }
+        if (Date.now() - started > timeoutMs) {
+          reject(new Error('لم تُجهّز بيانات الشهادة في الوقت المتوقع.'));
+          return;
+        }
+        setTimeout(poll, 100);
+      }
+      poll();
+    });
+  }
+
+  // Show the certificate itself: no toolbar, no page padding, white page.
+  function applyEmbedStyles(doc) {
+    var style = doc.createElement('style');
+    style.textContent = 'body{padding:0!important;min-height:0!important;background:#fff!important;display:block!important}' +
+      '.no-print{display:none!important}';
+    (doc.head || doc.documentElement).appendChild(style);
+  }
+
+  // The template draws its QR on a 52px canvas for ~45 cells, which is too
+  // coarse to scan once printed or shared. Redraw the same link at 256px and
+  // let CSS scale it back into the same 56px box.
+  function upgradeQr(win, doc) {
+    var box = [].slice.call(doc.querySelectorAll('div')).filter(function (el) {
+      return el.classList.contains('w-16') && el.classList.contains('h-16') && el.classList.contains('bg-[#0c2d4e]');
+    })[0];
+    if (!box || !win.QRCode) return false;
+    box.innerHTML = '<div id="batch-export-qr" style="width:56px;height:56px;margin:auto;background:#fff;padding:2px"></div>';
+    var host = doc.getElementById('batch-export-qr');
+    if (!host) return false;
+    /* eslint-disable no-new */
+    new win.QRCode(host, {
+      text: win.location.href,
+      width: 256,
+      height: 256,
+      colorDark: '#0c2d4e',
+      colorLight: '#ffffff',
+      correctLevel: win.QRCode.CorrectLevel.M
+    });
+    [].slice.call(host.querySelectorAll('canvas,img')).forEach(function (el) {
+      el.style.width = '100%';
+      el.style.height = '100%';
+    });
+    return true;
+  }
+
+  /* ------------------------------------------------------------------ */
   /* Capture and file building                                           */
   /* ------------------------------------------------------------------ */
 
-  function captureCertificate(ctx) {
-    var doc = ctx.doc;
+  function ensureFrameLibrary(win, doc) {
+    if (win.htmlToImage && win.htmlToImage.toPng) return Promise.resolve(win.htmlToImage);
+    return loadScriptIn(doc, CDN.htmlToImage).then(function () {
+      if (!win.htmlToImage || !win.htmlToImage.toPng) {
+        throw new Error('تعذر تهيئة محرك تصوير الشهادة.');
+      }
+      return win.htmlToImage;
+    });
+  }
+
+  function captureCertificate(win, doc, options, fontCss) {
     var el = doc.querySelector('.cert-container');
     if (!el) return Promise.reject(new Error('لم يتم العثور على إطار الشهادة في القالب.'));
     var rect = el.getBoundingClientRect();
     if (!rect.width || !rect.height) return Promise.reject(new Error('إطار الشهادة غير مرئي داخل القالب.'));
     var shotOptions = {
-      pixelRatio: ctx.options.captureRatio,
+      pixelRatio: options.captureRatio,
       backgroundColor: '#ffffff',
       width: Math.round(rect.width),
       height: Math.round(rect.height),
       style: { margin: '0', boxShadow: 'none', borderRadius: '0' }
     };
-    if (ctx.fontCss) shotOptions.fontEmbedCSS = ctx.fontCss;
-    return ctx.win.htmlToImage.toPng(el, shotOptions).then(function (dataUrl) {
+    if (fontCss) shotOptions.fontEmbedCSS = fontCss;
+    return win.htmlToImage.toPng(el, shotOptions).then(function (dataUrl) {
       return {
         dataUrl: dataUrl,
-        width: Math.round(rect.width * ctx.options.captureRatio),
-        height: Math.round(rect.height * ctx.options.captureRatio)
+        width: Math.round(rect.width * options.captureRatio),
+        height: Math.round(rect.height * options.captureRatio)
       };
     });
   }
@@ -326,7 +396,9 @@
     });
     // The template is exactly A4 landscape (1024 x 724 = 1.4142), so the page
     // is filled edge to edge with no margins and nothing cropped.
-    var jpeg = paint(image, width, height).toDataURL('image/jpeg', options.pdfJpegQuality);
+    var jpegCanvas = paint(image, width, height);
+    var jpeg = jpegCanvas.toDataURL('image/jpeg', options.pdfJpegQuality);
+    release(jpegCanvas);
     pdf.addImage(jpeg, 'JPEG', 0, 0, options.pageWidthMm, options.pageHeightMm, undefined, 'FAST');
     return pdf.output('blob');
   }
@@ -445,13 +517,30 @@
     if (typeof opts.onStart === 'function') opts.onStart(controller);
 
     var frame = null;
-    var ctx = null;
+    var fontCss = null;
 
     function teardown() {
       if (frame && frame.parentNode) frame.parentNode.removeChild(frame);
       frame = null;
-      ctx = null;
-      frameLib = { promise: null };
+    }
+
+    function prepareItem(item, position) {
+      state.index = position + 1;
+      state.current = item;
+      state.phase = 'rendering';
+      emit();
+      return loadFrame(frame, certificateUrl(opts, item.certNumber), opts.itemTimeoutMs)
+        .then(function () {
+          var refs = frameDocuments(frame);
+          return withTimeout(waitForRendered(refs.doc, item.certNumber, opts.itemTimeoutMs), opts.itemTimeoutMs,
+            'انتهت مهلة تجهيز بيانات الشهادة.')
+            .then(function () { return refs; });
+        })
+        .then(function (refs) {
+          applyEmbedStyles(refs.doc);
+          upgradeQr(refs.win, refs.doc);
+          return ensureFrameLibrary(refs.win, refs.doc).then(function () { return refs; });
+        });
     }
 
     return Promise.resolve()
@@ -460,27 +549,16 @@
         return loadParentLibraries();
       })
       .then(function (libs) {
-        frame = createFrame({
-          certificatePage: opts.certificatePage,
-          template: opts.template,
-          firstId: list[0].certNumber
-        });
-        return waitForFrameApi(frame, opts.itemTimeoutMs).then(function (ready) {
-          ctx = {
-            win: ready.win,
-            doc: ready.doc,
-            api: ready.api,
-            options: opts
-          };
-          return ensureFrameLibrary(ctx).then(function () {
-            return withTimeout(embedFonts(ctx.doc), 25000, 'font_embed_timeout')
-              .catch(function () { return ''; })
-              .then(function (fontCss) {
-                ctx.fontCss = fontCss || '';
-                state.fontsEmbedded = ctx.fontCss.indexOf('data:') !== -1;
-                return libs;
-              });
-          });
+        frame = createFrame();
+        return loadFrame(frame, certificateUrl(opts, list[0].certNumber), opts.itemTimeoutMs).then(function () {
+          var refs = frameDocuments(frame);
+          return withTimeout(embedFonts(refs.doc), 25000, 'font_embed_timeout')
+            .catch(function () { return ''; })
+            .then(function (css) {
+              fontCss = css || '';
+              state.fontsEmbedded = fontCss.indexOf('data:') !== -1;
+              return libs;
+            });
         });
       })
       .then(function (libs) {
@@ -492,10 +570,6 @@
         list.forEach(function (item, position) {
           chain = chain.then(function () {
             if (cancelRequested) return null;
-            state.index = position + 1;
-            state.current = item;
-            state.phase = 'rendering';
-            emit();
 
             var row = {
               certNumber: item.certNumber,
@@ -509,21 +583,11 @@
               note: ''
             };
 
-            return withTimeout(
-              ctx.api.render(item.certNumber),
-              opts.itemTimeoutMs,
-              'انتهت مهلة تجهيز الشهادة.'
-            ).then(function (meta) {
-              if (meta) {
-                row.name = row.name || meta.name;
-                row.course = row.course || meta.course;
-                row.status = row.status || meta.status;
-                row.issueDate = row.issueDate || meta.issueDate;
-              }
+            return prepareItem(item, position).then(function (refs) {
               state.phase = 'capturing';
               emit();
               return withTimeout(
-                captureCertificate(ctx),
+                captureCertificate(refs.win, refs.doc, opts, fontCss),
                 opts.itemTimeoutMs,
                 'انتهت مهلة تصوير الشهادة.'
               );
@@ -611,7 +675,7 @@
   }
 
   global.CertificateBatchExport = {
-    version: 1,
+    version: 2,
     run: run,
     safePart: safePart
   };
