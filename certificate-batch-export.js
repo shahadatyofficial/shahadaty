@@ -164,13 +164,34 @@
     });
   }
 
+  // The certificate page links Google Fonts twice: a preconnect hint whose href
+  // is only the host, and the stylesheet that actually carries the font faces.
+  // Taking the first link that mentions the host fetches the preconnect target,
+  // which returns no CSS, and the export then silently falls back to a system
+  // font. Pick the stylesheet links specifically.
+  function fontStylesheetHrefs(doc) {
+    var hrefs = [];
+    var links = doc.querySelectorAll('link[href]');
+    for (var i = 0; i < links.length; i += 1) {
+      var href = links[i].href || '';
+      if (href.indexOf('fonts.googleapis.com') === -1) continue;
+      if ((links[i].rel || '').toLowerCase().indexOf('stylesheet') === -1) continue;
+      if (hrefs.indexOf(href) === -1) hrefs.push(href);
+    }
+    return hrefs;
+  }
+
   function embedFonts(doc) {
-    var link = doc.querySelector('link[href*="fonts.googleapis.com"]');
-    if (!link || !link.href) return Promise.resolve('');
-    return fetch(link.href, { credentials: 'omit' }).then(function (res) {
-      if (!res.ok) throw new Error('font_css_' + res.status);
-      return res.text();
-    }).then(function (css) {
+    var hrefs = fontStylesheetHrefs(doc);
+    if (!hrefs.length) return Promise.resolve('');
+    return Promise.all(hrefs.map(function (href) {
+      return fetch(href, { credentials: 'omit' }).then(function (res) {
+        if (!res.ok) throw new Error('font_css_' + res.status);
+        return res.text();
+      }).catch(function () { return ''; });
+    })).then(function (parts) {
+      var css = parts.filter(function (part) { return !!part; }).join('\n');
+      if (!css) return '';
       var urls = [];
       css.replace(/url\(\s*['"]?(https:\/\/[^'")]+)['"]?\s*\)/g, function (match, url) {
         if (urls.indexOf(url) === -1) urls.push(url);
