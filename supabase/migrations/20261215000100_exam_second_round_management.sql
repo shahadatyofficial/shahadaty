@@ -56,22 +56,24 @@ begin
    new.first_round_status := case when new.first_round_score >= v_pass_score then 'passed' else 'failed' end;
  end if;
 
- if tg_op = 'UPDATE' and old.second_round_score is distinct from new.second_round_score then
-   if new.second_round_score is not null then
-     if new.second_round_score < 0 or new.second_round_score > v_max_score then
-       raise exception 'Second-round score is outside the subject score range';
+ if tg_op = 'UPDATE' then
+   if old.second_round_score is distinct from new.second_round_score then
+     if new.second_round_score is not null then
+       if new.second_round_score < 0 or new.second_round_score > v_max_score then
+         raise exception 'Second-round score is outside the subject score range';
+       end if;
+       new.second_round_status := case when new.second_round_score >= v_pass_score then 'passed' else 'failed' end;
+       new.auto_rule_applied := false;
+     elsif new.first_round_status in ('failed','absent') then
+       new.second_round_status := 'pending';
+       new.auto_rule_applied := false;
+     else
+       new.second_round_status := 'not_required';
+       new.auto_rule_applied := false;
      end if;
-     new.second_round_status := case when new.second_round_score >= v_pass_score then 'passed' else 'failed' end;
-     new.auto_rule_applied := false;
-   elsif new.first_round_status in ('failed','absent') then
-     new.second_round_status := 'pending';
-     new.auto_rule_applied := false;
-   else
-     new.second_round_status := 'not_required';
-     new.auto_rule_applied := false;
+     new.updated_at := now();
+     return new;
    end if;
-   new.updated_at := now();
-   return new;
  end if;
 
  if new.first_round_status in ('failed','absent') then
