@@ -43,10 +43,37 @@ create table public.exam_result_audit (
 create index exam_result_audit_result_idx on public.exam_result_audit(result_id, changed_at desc);
 create or replace function public.apply_exam_second_round_rule()
 returns trigger language plpgsql set search_path = public, pg_temp as $$
-declare v_auto boolean; v_pass_score numeric(7,2);
+declare v_auto boolean; v_pass_score numeric(7,2); v_max_score numeric(7,2);
 begin
- select auto_second_round_internal, pass_score into v_auto, v_pass_score
+ select auto_second_round_internal, pass_score, max_score
+ into v_auto, v_pass_score, v_max_score
  from public.exam_subjects where id = new.subject_id;
+
+ if new.first_round_score is not null then
+   if new.first_round_score < 0 or new.first_round_score > v_max_score then
+     raise exception 'First-round score is outside the subject score range';
+   end if;
+   new.first_round_status := case when new.first_round_score >= v_pass_score then 'passed' else 'failed' end;
+ end if;
+
+ if tg_op = 'UPDATE' and old.second_round_score is distinct from new.second_round_score then
+   if new.second_round_score is not null then
+     if new.second_round_score < 0 or new.second_round_score > v_max_score then
+       raise exception 'Second-round score is outside the subject score range';
+     end if;
+     new.second_round_status := case when new.second_round_score >= v_pass_score then 'passed' else 'failed' end;
+     new.auto_rule_applied := false;
+   elsif new.first_round_status in ('failed','absent') then
+     new.second_round_status := 'pending';
+     new.auto_rule_applied := false;
+   else
+     new.second_round_status := 'not_required';
+     new.auto_rule_applied := false;
+   end if;
+   new.updated_at := now();
+   return new;
+ end if;
+
  if new.first_round_status in ('failed','absent') then
    if v_auto then
      new.second_round_score := 10;
@@ -62,12 +89,10 @@ begin
    new.second_round_status := 'not_required';
    new.auto_rule_applied := false;
  end if;
- if new.second_round_score is not null and not new.auto_rule_applied then
-   new.second_round_status := case when new.second_round_score >= v_pass_score then 'passed' else 'failed' end;
- end if;
  new.updated_at := now();
  return new;
 end; $$;
+
 create trigger exam_result_second_round_rule
 before insert or update of subject_id, first_round_status, second_round_score on public.exam_results
 for each row execute function public.apply_exam_second_round_rule();
